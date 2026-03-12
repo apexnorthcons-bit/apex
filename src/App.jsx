@@ -3,6 +3,10 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import AppShell from './components/layout/AppShell'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import CustomerList from './pages/customers/CustomerList'
+import CustomerDetail from './pages/customers/CustomerDetail'
+import ProjectList from './pages/projects/ProjectList'
+import ProjectDetail from './pages/projects/ProjectDetail'
 
 const ProtectedRoute = ({ children }) => {
   const { user } = useAuth()
@@ -24,6 +28,10 @@ const AppRoutes = () => {
         }
       >
         <Route index element={<Dashboard />} />
+        <Route path="customers" element={<CustomerList />} />
+        <Route path="customers/:id" element={<CustomerDetail />} />
+        <Route path="projects" element={<ProjectList />} />
+        <Route path="projects/:id" element={<ProjectDetail />} />
       </Route>
     </Routes>
   )

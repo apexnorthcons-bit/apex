@@ -1,0 +1,206 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import useProjects from '../../hooks/useProjects'
+import { deleteProject, updateProject } from '../../firebase/firestore'
+import ProjectForm from '../../components/projects/ProjectForm'
+import { Button } from '../../components/ui/button'
+import { Card, CardContent } from '../../components/ui/card'
+import { Badge } from '../../components/ui/badge'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog'
+import { FolderPlus, Trash2, ChevronRight, User, Calendar, Zap } from 'lucide-react'
+import { PROJECT_STATUS } from '../../lib/constants'
+
+const statusConfig = {
+  [PROJECT_STATUS.DRAFT]: { label: 'Draft', className: 'bg-muted text-muted-foreground' },
+  [PROJECT_STATUS.ACTIVE]: { label: 'Active', className: 'bg-blue-100 text-blue-700' },
+  [PROJECT_STATUS.ON_HOLD]: { label: 'On Hold', className: 'bg-yellow-100 text-yellow-700' },
+  [PROJECT_STATUS.COMPLETED]: { label: 'Completed', className: 'bg-green-100 text-green-700' },
+}
+
+const tabs = ['all', PROJECT_STATUS.DRAFT, PROJECT_STATUS.ACTIVE, PROJECT_STATUS.ON_HOLD, PROJECT_STATUS.COMPLETED]
+const tabLabels = { all: 'All', draft: 'Drafts', active: 'Active', on_hold: 'On Hold', completed: 'Completed' }
+
+const ProjectList = () => {
+  const navigate = useNavigate()
+  const { projects, loading, refetch } = useProjects()
+  const [showForm, setShowForm] = useState(false)
+  const [deleteId, setDeleteId] = useState(null)
+  const [activeTab, setActiveTab] = useState('all')
+
+  const filtered = activeTab === 'all' ? projects : projects.filter((p) => p.status === activeTab)
+
+  const handleDelete = async () => {
+    try {
+      await deleteProject(deleteId)
+      refetch()
+    } catch (err) {
+      console.error('Delete failed:', err)
+    } finally {
+      setDeleteId(null)
+    }
+  }
+
+  const handleActivate = async (e, project) => {
+    e.stopPropagation()
+    try {
+      await updateProject(project.id, { status: PROJECT_STATUS.ACTIVE })
+      refetch()
+    } catch (err) {
+      console.error('Activate failed:', err)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Projects</h1>
+          <p className="text-muted-foreground mt-1">{projects.length} project{projects.length !== 1 ? 's' : ''}</p>
+        </div>
+        <Button onClick={() => setShowForm(true)} className="gap-2">
+          <FolderPlus size={16} />
+          New project
+        </Button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-border">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+              activeTab === tab
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {tabLabels[tab]}
+          </button>
+        ))}
+      </div>
+
+      {/* List */}
+      {loading ? (
+        <div className="text-muted-foreground text-sm">Loading...</div>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <FolderPlus size={40} className="text-muted-foreground mb-4" />
+            <h3 className="font-semibold text-foreground">No projects yet</h3>
+            <p className="text-muted-foreground text-sm mt-1 mb-4">Create your first project to get started</p>
+            <Button onClick={() => setShowForm(true)}>New project</Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((project) => {
+            const status = statusConfig[project.status] || statusConfig[PROJECT_STATUS.DRAFT]
+            return (
+              <Card
+                key={project.id}
+                className="cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => navigate(`/projects/${project.id}`)}
+              >
+                <CardContent className="flex items-center justify-between py-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center">
+                      <FolderPlus size={18} className="text-primary" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-foreground">{project.title}</p>
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${status.className}`}>
+                          {status.label}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-4 mt-1">
+                        {project.customerName && (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <User size={12} />
+                            {project.customerName}
+                          </span>
+                        )}
+                        {project.startDate && (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Calendar size={12} />
+                            {project.startDate}
+                          </span>
+                        )}
+                        {project.totalCost > 0 && (
+                          <span className="text-xs font-medium text-foreground">
+                            ${project.totalCost.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {project.status === PROJECT_STATUS.DRAFT && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1 text-xs"
+                        onClick={(e) => handleActivate(e, project)}
+                      >
+                        <Zap size={12} />
+                        Activate
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDeleteId(project.id)
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                    <ChevronRight size={16} className="text-muted-foreground" />
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+
+      {/* New Project Dialog */}
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New project</DialogTitle>
+          </DialogHeader>
+          <ProjectForm
+            onSuccess={() => { setShowForm(false); refetch() }}
+            onCancel={() => setShowForm(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the project.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+export default ProjectList
