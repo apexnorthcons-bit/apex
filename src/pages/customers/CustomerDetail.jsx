@@ -35,9 +35,9 @@ const CustomerDetail = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/customers')}>
+          <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/customers')}>
             <ArrowLeft size={18} />
           </Button>
           <div>
@@ -45,10 +45,12 @@ const CustomerDetail = () => {
             <p className="text-muted-foreground text-sm mt-0.5">Customer details</p>
           </div>
         </div>
-        <Button variant="outline" className="gap-2" onClick={() => setShowEdit(true)}>
-          <Pencil size={14} />
-          Edit
-        </Button>
+        <div className="flex items-center gap-2 ml-11 sm:ml-0">
+          <Button variant="outline" className="gap-2" onClick={() => setShowEdit(true)}>
+            <Pencil size={14} />
+            <span className="hidden sm:inline">Edit</span>
+          </Button>
+        </div>
       </div>
 
       {/* Details Card */}

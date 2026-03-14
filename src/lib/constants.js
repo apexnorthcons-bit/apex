@@ -4,6 +4,7 @@ export const COLLECTIONS = {
   CUSTOMERS: "customers",
   PROJECTS: "projects",
   TASKS: "tasks",
+  PROFILES: "profiles",
 };
 
 // Project statuses

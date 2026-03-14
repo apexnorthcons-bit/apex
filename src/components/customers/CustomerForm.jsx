@@ -5,10 +5,14 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 
+const isValidEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+const isValidPhone = (v) => /^[+\d\s\-().]{7,20}$/.test(v)
+
 const CustomerForm = ({ customer = null, onSuccess, onCancel }) => {
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [errors, setErrors] = useState({})
   const [form, setForm] = useState({
     name: customer?.name || '',
     email: customer?.email || '',
@@ -16,15 +20,27 @@ const CustomerForm = ({ customer = null, onSuccess, onCancel }) => {
     address: customer?.address || '',
   })
 
+  const validate = () => {
+    const e = {}
+    if (!form.name.trim()) e.name = 'Name is required.'
+    else if (form.name.trim().length < 2) e.name = 'Name must be at least 2 characters.'
+    if (form.email && !isValidEmail(form.email)) e.email = 'Enter a valid email address.'
+    if (form.phone && !isValidPhone(form.phone)) e.phone = 'Enter a valid phone number.'
+    return e
+  }
+
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
+    const { name, value } = e.target
+    setForm({ ...form, [name]: value })
+    if (errors[name]) setErrors({ ...errors, [name]: undefined })
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const fieldErrors = validate()
+    if (Object.keys(fieldErrors).length) { setErrors(fieldErrors); return }
     setError('')
     setLoading(true)
-
     try {
       if (customer) {
         await updateCustomer(customer.id, form)
@@ -39,6 +55,9 @@ const CustomerForm = ({ customer = null, onSuccess, onCancel }) => {
     }
   }
 
+  const fieldClass = (name) =>
+    errors[name] ? 'border-destructive focus-visible:ring-destructive' : ''
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
@@ -49,8 +68,9 @@ const CustomerForm = ({ customer = null, onSuccess, onCancel }) => {
           placeholder="John Smith"
           value={form.name}
           onChange={handleChange}
-          required
+          className={fieldClass('name')}
         />
+        {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
       </div>
 
       <div className="space-y-1.5">
@@ -58,11 +78,13 @@ const CustomerForm = ({ customer = null, onSuccess, onCancel }) => {
         <Input
           id="email"
           name="email"
-          type="email"
+          type="text"
           placeholder="john@example.com"
           value={form.email}
           onChange={handleChange}
+          className={fieldClass('email')}
         />
+        {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
       </div>
 
       <div className="space-y-1.5">
@@ -73,7 +95,9 @@ const CustomerForm = ({ customer = null, onSuccess, onCancel }) => {
           placeholder="+1 (555) 000-0000"
           value={form.phone}
           onChange={handleChange}
+          className={fieldClass('phone')}
         />
+        {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
       </div>
 
       <div className="space-y-1.5">

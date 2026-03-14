@@ -52,7 +52,7 @@ const CustomerList = () => {
         </div>
         <Button onClick={() => setShowForm(true)} className="gap-2">
           <UserPlus size={16} />
-          Add customer
+          <span className="hidden sm:inline">Add customer</span>
         </Button>
       </div>
 
@@ -85,9 +85,9 @@ const CustomerList = () => {
                   </div>
                   <div>
                     <p className="font-semibold text-foreground">{customer.name}</p>
-                    <div className="flex items-center gap-4 mt-1">
+                    <div className="flex items-center gap-3 mt-1 flex-wrap">
                       {customer.email && (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <span className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground">
                           <Mail size={12} />
                           {customer.email}
                         </span>
@@ -99,7 +99,7 @@ const CustomerList = () => {
                         </span>
                       )}
                       {customer.address && (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <span className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground">
                           <MapPin size={12} />
                           {customer.address}
                         </span>

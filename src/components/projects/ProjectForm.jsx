@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { createProject, updateProject } from '../../firebase/firestore'
-import { getCustomers } from '../../firebase/firestore'
+import { createProject, updateProject, getCustomers } from '../../firebase/firestore'
 import { PROJECT_STATUS } from '../../lib/constants'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
-import { Badge } from '../ui/badge'
 
 const statusOptions = [
   { value: PROJECT_STATUS.DRAFT, label: 'Draft' },
@@ -19,6 +17,7 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [errors, setErrors] = useState({})
   const [customers, setCustomers] = useState([])
   const [form, setForm] = useState({
     title: project?.title || '',
@@ -42,6 +41,16 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
     fetchCustomers()
   }, [user])
 
+  const validate = () => {
+    const e = {}
+    if (!form.title.trim()) e.title = 'Project title is required.'
+    else if (form.title.trim().length < 2) e.title = 'Title must be at least 2 characters.'
+    if (!form.customerId) e.customerId = 'Please select a customer.'
+    if (form.startDate && form.endDate && form.endDate < form.startDate)
+      e.endDate = 'End date must be after the start date.'
+    return e
+  }
+
   const handleChange = (e) => {
     const { name, value } = e.target
     if (name === 'customerId') {
@@ -50,10 +59,13 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
     } else {
       setForm({ ...form, [name]: value })
     }
+    if (errors[name]) setErrors({ ...errors, [name]: undefined })
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const fieldErrors = validate()
+    if (Object.keys(fieldErrors).length) { setErrors(fieldErrors); return }
     setError('')
     setLoading(true)
     try {
@@ -70,6 +82,9 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
     }
   }
 
+  const fieldClass = (name) =>
+    errors[name] ? 'border-destructive focus-visible:ring-destructive' : ''
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
@@ -80,8 +95,9 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
           placeholder="Kitchen renovation"
           value={form.title}
           onChange={handleChange}
-          required
+          className={fieldClass('title')}
         />
+        {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
       </div>
 
       <div className="space-y-1.5">
@@ -104,8 +120,7 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
           name="customerId"
           value={form.customerId}
           onChange={handleChange}
-          required
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className={`w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring ${errors.customerId ? 'border-destructive' : 'border-input'}`}
         >
           <option value="">Select a customer</option>
           {customers.map((c) => (
@@ -114,6 +129,7 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
             </option>
           ))}
         </select>
+        {errors.customerId && <p className="text-xs text-destructive">{errors.customerId}</p>}
       </div>
 
       <div className="space-y-1.5">
@@ -133,7 +149,7 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="startDate">Start date</Label>
           <Input
@@ -152,7 +168,9 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
             type="date"
             value={form.endDate}
             onChange={handleChange}
+            className={fieldClass('endDate')}
           />
+          {errors.endDate && <p className="text-xs text-destructive">{errors.endDate}</p>}
         </div>
       </div>
 

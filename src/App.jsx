@@ -7,6 +7,8 @@ import CustomerList from './pages/customers/CustomerList'
 import CustomerDetail from './pages/customers/CustomerDetail'
 import ProjectList from './pages/projects/ProjectList'
 import ProjectDetail from './pages/projects/ProjectDetail'
+import Profile from './pages/Profile'
+import Gallery from './pages/Gallery'
 
 const ProtectedRoute = ({ children }) => {
   const { user } = useAuth()
@@ -32,6 +34,8 @@ const AppRoutes = () => {
         <Route path="customers/:id" element={<CustomerDetail />} />
         <Route path="projects" element={<ProjectList />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="profile" element={<Profile />} />
       </Route>
     </Routes>
   )

@@ -1,10 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  Users,
-  FolderKanban,
-  CheckSquare,
-} from 'lucide-react'
+import { LayoutDashboard, Users, FolderKanban, X, LogOut, Images } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { logOut } from '../../firebase/auth'
 import { Button } from '../ui/button'
@@ -14,9 +9,10 @@ const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/customers', label: 'Customers', icon: Users },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/gallery', label: 'Gallery', icon: Images },
 ]
 
-const Sidebar = () => {
+const SidebarContent = ({ onClose, showClose = false }) => {
   const handleLogout = async () => {
     try {
       await logOut()
@@ -26,13 +22,40 @@ const Sidebar = () => {
   }
 
   return (
-    <aside className="flex flex-col h-full w-64 bg-sidebar border-r border-sidebar-border px-3 py-4">
-      {/* Logo */}
-      <div className="px-3 mb-6">
-        <h1 className="text-xl font-bold text-sidebar-foreground tracking-tight">
-          🔨 BuildPro
-        </h1>
-        <p className="text-xs text-muted-foreground mt-0.5">Renovation Manager</p>
+    <div className="flex flex-col h-full w-64 bg-sidebar border-r border-sidebar-border px-3 py-4">
+      {/* Logo + optional close button */}
+      <div className="px-3 mb-6 flex items-center justify-between">
+        <svg width="180" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+          {/* Hard hat icon */}
+          <g transform="translate(140, 100)">
+            <path d="M-52 8 Q-52 -40 0 -52 Q52 -40 52 8 Z" fill="#EAB308"/>
+            <rect x="-62" y="6" width="124" height="13" rx="6.5" fill="#EAB308"/>
+            <path d="M-18 -38 Q0 -50 18 -38" fill="none" stroke="#FDE047" strokeWidth="4" strokeLinecap="round"/>
+          </g>
+          {/* Wordmark */}
+          <text x="240" y="88"
+            fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+            fontSize="52" fontWeight="700" letterSpacing="-1"
+            className="fill-foreground">
+            Build<tspan fill="#EAB308">Pro</tspan>
+          </text>
+          <text x="242" y="118"
+            fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+            fontSize="13" fontWeight="400" letterSpacing="3.5"
+            className="fill-muted-foreground">
+            RENOVATION MANAGER
+          </text>
+        </svg>
+        {showClose && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-sidebar-foreground"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </Button>
+        )}
       </div>
 
       <Separator className="mb-4" />
@@ -44,12 +67,13 @@ const Sidebar = () => {
             key={to}
             to={to}
             end={to === '/'}
+            onClick={onClose}
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
                 isActive
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                  : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                  ? 'bg-primary/10 text-primary font-semibold shadow-[inset_3px_0_0_hsl(var(--primary)),inset_6px_0_14px_hsl(var(--primary)/0.15)] pl-2.5'
+                  : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground pl-2.5',
               )
             }
           >
@@ -61,16 +85,16 @@ const Sidebar = () => {
 
       <Separator className="my-4" />
 
-      {/* Logout */}
       <Button
-        variant="ghost"
-        className="w-full justify-start text-muted-foreground hover:text-foreground"
+        variant="outline"
+        className="w-full justify-start gap-2 text-destructive border-destructive/40 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors"
         onClick={handleLogout}
       >
+        <LogOut size={15} />
         Sign out
       </Button>
-    </aside>
+    </div>
   )
 }
 
-export default Sidebar
+export default SidebarContent

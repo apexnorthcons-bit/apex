@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   getDoc,
@@ -144,4 +145,24 @@ export const updateTask = async (taskId, data) => {
 export const deleteTask = async (taskId) => {
   const ref = doc(db, COLLECTIONS.TASKS, taskId);
   await deleteDoc(ref);
+};
+
+export const recalculateProjectCost = async (projectId) => {
+  const tasks = await getTasks(projectId);
+  const totalCost = tasks.reduce((sum, task) => sum + (task.totalCost || 0), 0);
+  await updateProject(projectId, { totalCost });
+};
+
+// ─── User Profile ─────────────────────────────────────────
+
+export const getProfile = async (userId) => {
+  const ref = doc(db, COLLECTIONS.PROFILES, userId);
+  const snapshot = await getDoc(ref);
+  if (!snapshot.exists()) return null;
+  return snapshot.data();
+};
+
+export const saveProfile = async (userId, data) => {
+  const ref = doc(db, COLLECTIONS.PROFILES, userId);
+  await setDoc(ref, { ...data, updatedAt: serverTimestamp() }, { merge: true });
 };

@@ -443,3 +443,16 @@ VITE_FIREBASE_APP_ID=
 - Use prefixes: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`
 - Never commit directly to `main` — always use a feature branch
 - `.env`, `node_modules`, and build output (`dist/`) must always be in `.gitignore`
+
+✅ Setup
+✅ App Shell
+✅ Login / signup + Google auth
+✅ Customer Management
+✅ Projects
+✅ Tasks + Materials + Labor + Cost rollup
+✅ Photos
+
+## Current Progress
+
+Last worked on: Tasks — materials, labor, cost rollup complete
+Next up: Photos, Search, Dashboard

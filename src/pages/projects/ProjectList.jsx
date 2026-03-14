@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import useProjects from '../../hooks/useProjects'
 import { deleteProject, updateProject } from '../../firebase/firestore'
 import ProjectForm from '../../components/projects/ProjectForm'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent } from '../../components/ui/card'
-import { Badge } from '../../components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog'
 import { FolderPlus, Trash2, ChevronRight, User, Calendar, Zap } from 'lucide-react'
@@ -23,10 +22,13 @@ const tabLabels = { all: 'All', draft: 'Drafts', active: 'Active', on_hold: 'On 
 
 const ProjectList = () => {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { projects, loading, refetch } = useProjects()
   const [showForm, setShowForm] = useState(false)
   const [deleteId, setDeleteId] = useState(null)
-  const [activeTab, setActiveTab] = useState('all')
+
+  const activeTab = searchParams.get('status') || 'all'
+  const setActiveTab = (tab) => setSearchParams(tab === 'all' ? {} : { status: tab })
 
   const filtered = activeTab === 'all' ? projects : projects.filter((p) => p.status === activeTab)
 
@@ -61,17 +63,17 @@ const ProjectList = () => {
         </div>
         <Button onClick={() => setShowForm(true)} className="gap-2">
           <FolderPlus size={16} />
-          New project
+          <span className="hidden sm:inline">New project</span>
         </Button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="flex gap-1 border-b border-border overflow-x-auto scrollbar-none">
         {tabs.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`px-3 sm:px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap ${
               activeTab === tab
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -116,7 +118,7 @@ const ProjectList = () => {
                           {status.label}
                         </span>
                       </div>
-                      <div className="flex items-center gap-4 mt-1">
+                      <div className="flex items-center gap-3 mt-1 flex-wrap">
                         {project.customerName && (
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <User size={12} />
@@ -124,7 +126,7 @@ const ProjectList = () => {
                           </span>
                         )}
                         {project.startDate && (
-                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <span className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground">
                             <Calendar size={12} />
                             {project.startDate}
                           </span>
@@ -137,7 +139,7 @@ const ProjectList = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     {project.status === PROJECT_STATUS.DRAFT && (
                       <Button
                         variant="outline"
@@ -146,7 +148,7 @@ const ProjectList = () => {
                         onClick={(e) => handleActivate(e, project)}
                       >
                         <Zap size={12} />
-                        Activate
+                        <span className="hidden sm:inline">Activate</span>
                       </Button>
                     )}
                     <Button
