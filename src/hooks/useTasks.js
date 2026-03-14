@@ -13,7 +13,6 @@ const useTasks = (projectId) => {
       const data = await getTasks(projectId);
       setTasks(data);
     } catch (err) {
-      console.error("fetch tasks error:", err);
       setError(err.message);
     } finally {
       setLoading(false);

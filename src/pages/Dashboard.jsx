@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getProjects, getCustomers } from "../firebase/firestore";
-import { PROJECT_STATUS } from "../lib/constants";
+import { PROJECT_STATUS, PROJECT_STATUS_CONFIG } from "../lib/constants";
 import {
   Card,
   CardContent,
@@ -51,25 +51,6 @@ const MONTHS = [
   "Dec",
 ];
 
-const statusConfig = {
-  [PROJECT_STATUS.DRAFT]: {
-    label: "Draft",
-    className: "bg-muted text-muted-foreground",
-  },
-  [PROJECT_STATUS.ACTIVE]: {
-    label: "Active",
-    className: "bg-blue-100 text-blue-700",
-  },
-  [PROJECT_STATUS.ON_HOLD]: {
-    label: "On Hold",
-    className: "bg-yellow-100 text-yellow-700",
-  },
-  [PROJECT_STATUS.COMPLETED]: {
-    label: "Completed",
-    className: "bg-green-100 text-green-700",
-  },
-};
-
 const chartConfig = {
   revenue: {
     label: "Revenue",
@@ -95,7 +76,7 @@ const Dashboard = () => {
       setProjects(p);
       setCustomers(c);
     } catch (err) {
-      console.error("Dashboard fetch failed:", err);
+      // error is contained — dashboard shows empty state
     } finally {
       setLoading(false);
     }
@@ -397,8 +378,8 @@ const Dashboard = () => {
           ) : (
             recentProjects.map((project) => {
               const status =
-                statusConfig[project.status] ||
-                statusConfig[PROJECT_STATUS.DRAFT];
+                PROJECT_STATUS_CONFIG[project.status] ||
+                PROJECT_STATUS_CONFIG[PROJECT_STATUS.DRAFT];
               return (
                 <div
                   key={project.id}

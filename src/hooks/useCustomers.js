@@ -13,10 +13,8 @@ const useCustomers = () => {
     setLoading(true);
     try {
       const data = await getCustomers(user.uid);
-      console.log("customers fetched:", data);
       setCustomers(data);
     } catch (err) {
-      console.error("fetch customers error:", err);
       setError(err.message);
     } finally {
       setLoading(false);

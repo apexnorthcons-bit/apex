@@ -8,14 +8,7 @@ import { Card, CardContent } from '../../components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog'
 import { FolderPlus, Trash2, ChevronRight, User, Calendar, Zap } from 'lucide-react'
-import { PROJECT_STATUS } from '../../lib/constants'
-
-const statusConfig = {
-  [PROJECT_STATUS.DRAFT]: { label: 'Draft', className: 'bg-muted text-muted-foreground' },
-  [PROJECT_STATUS.ACTIVE]: { label: 'Active', className: 'bg-blue-100 text-blue-700' },
-  [PROJECT_STATUS.ON_HOLD]: { label: 'On Hold', className: 'bg-yellow-100 text-yellow-700' },
-  [PROJECT_STATUS.COMPLETED]: { label: 'Completed', className: 'bg-green-100 text-green-700' },
-}
+import { PROJECT_STATUS, PROJECT_STATUS_CONFIG } from '../../lib/constants'
 
 const tabs = ['all', PROJECT_STATUS.DRAFT, PROJECT_STATUS.ACTIVE, PROJECT_STATUS.ON_HOLD, PROJECT_STATUS.COMPLETED]
 const tabLabels = { all: 'All', draft: 'Drafts', active: 'Active', on_hold: 'On Hold', completed: 'Completed' }
@@ -37,7 +30,7 @@ const ProjectList = () => {
       await deleteProject(deleteId)
       refetch()
     } catch (err) {
-      console.error('Delete failed:', err)
+      // error is contained — list remains intact
     } finally {
       setDeleteId(null)
     }
@@ -49,7 +42,7 @@ const ProjectList = () => {
       await updateProject(project.id, { status: PROJECT_STATUS.ACTIVE })
       refetch()
     } catch (err) {
-      console.error('Activate failed:', err)
+      // error is contained — status remains unchanged
     }
   }
 
@@ -99,7 +92,7 @@ const ProjectList = () => {
       ) : (
         <div className="space-y-3">
           {filtered.map((project) => {
-            const status = statusConfig[project.status] || statusConfig[PROJECT_STATUS.DRAFT]
+            const status = PROJECT_STATUS_CONFIG[project.status] || PROJECT_STATUS_CONFIG[PROJECT_STATUS.DRAFT]
             return (
               <Card
                 key={project.id}

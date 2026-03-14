@@ -9,6 +9,7 @@ import {
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "./config";
+import { COLLECTIONS } from "../lib/constants";
 
 export const signUp = async (email, password, name) => {
   const userCredential = await createUserWithEmailAndPassword(
@@ -20,7 +21,7 @@ export const signUp = async (email, password, name) => {
 
   await updateProfile(user, { displayName: name });
 
-  await setDoc(doc(db, "users", user.uid), {
+  await setDoc(doc(db, COLLECTIONS.USERS, user.uid), {
     uid: user.uid,
     email,
     name,
@@ -45,7 +46,7 @@ export const signInWithGoogle = async () => {
   const user = userCredential.user;
 
   // Only create user doc if it doesn't already exist
-  const userRef = doc(db, "users", user.uid);
+  const userRef = doc(db, COLLECTIONS.USERS, user.uid);
   const userSnap = await getDoc(userRef);
 
   if (!userSnap.exists()) {

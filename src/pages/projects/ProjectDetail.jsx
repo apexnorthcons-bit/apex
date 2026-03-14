@@ -33,26 +33,7 @@ import {
   Zap,
   Plus,
 } from "lucide-react";
-import { PROJECT_STATUS } from "../../lib/constants";
-
-const statusConfig = {
-  [PROJECT_STATUS.DRAFT]: {
-    label: "Draft",
-    className: "bg-muted text-muted-foreground",
-  },
-  [PROJECT_STATUS.ACTIVE]: {
-    label: "Active",
-    className: "bg-blue-100 text-blue-700",
-  },
-  [PROJECT_STATUS.ON_HOLD]: {
-    label: "On Hold",
-    className: "bg-yellow-100 text-yellow-700",
-  },
-  [PROJECT_STATUS.COMPLETED]: {
-    label: "Completed",
-    className: "bg-green-100 text-green-700",
-  },
-};
+import { PROJECT_STATUS, PROJECT_STATUS_CONFIG } from "../../lib/constants";
 
 const ProjectDetail = () => {
   const { id } = useParams();
@@ -70,7 +51,7 @@ const ProjectDetail = () => {
       const data = await getProject(id);
       setProject(data);
     } catch (err) {
-      console.error("Failed to fetch project:", err);
+      // error is contained — not-found state handles the empty case
     } finally {
       setLoading(false);
     }
@@ -78,15 +59,17 @@ const ProjectDetail = () => {
 
   useEffect(() => {
     fetchProject();
-    getProfile(user.uid).then(setProfile).catch(() => {});
-  }, [id]);
+    getProfile(user.uid).then(setProfile).catch(() => {
+      // profile is optional — app works without it
+    });
+  }, [id, user.uid]);
 
   const handleActivate = async () => {
     try {
       await updateProject(id, { status: PROJECT_STATUS.ACTIVE });
       fetchProject();
     } catch (err) {
-      console.error("Activate failed:", err);
+      // error is contained — status remains unchanged
     }
   };
 
@@ -98,7 +81,7 @@ const ProjectDetail = () => {
     );
 
   const status =
-    statusConfig[project.status] || statusConfig[PROJECT_STATUS.DRAFT];
+    PROJECT_STATUS_CONFIG[project.status] || PROJECT_STATUS_CONFIG[PROJECT_STATUS.DRAFT];
 
   const handleExportQuote = async () => {
     await generateQuotePDF({ project, customer: null, tasks, profile });

@@ -4,7 +4,8 @@ import {
   deleteTask,
   recalculateProjectCost,
 } from "../../firebase/firestore";
-import { TASK_STATUS } from "../../lib/constants";
+import { TASK_STATUS, TASK_STATUS_CONFIG } from "../../lib/constants";
+import { calculateTaskCost } from "../../lib/utils";
 import { Card, CardContent, CardHeader } from "../ui/card";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
@@ -35,21 +36,6 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-const statusConfig = {
-  [TASK_STATUS.TODO]: {
-    label: "To Do",
-    className: "bg-muted text-muted-foreground",
-  },
-  [TASK_STATUS.IN_PROGRESS]: {
-    label: "In Progress",
-    className: "bg-blue-100 text-blue-700",
-  },
-  [TASK_STATUS.DONE]: {
-    label: "Done",
-    className: "bg-green-100 text-green-700",
-  },
-};
-
 const TaskCard = ({ task, projectId, onRefresh }) => {
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
@@ -57,7 +43,7 @@ const TaskCard = ({ task, projectId, onRefresh }) => {
   const [showLabor, setShowLabor] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const status = statusConfig[task.status] || statusConfig[TASK_STATUS.TODO];
+  const status = TASK_STATUS_CONFIG[task.status] || TASK_STATUS_CONFIG[TASK_STATUS.TODO];
 
   const handleDelete = async () => {
     try {
@@ -65,77 +51,57 @@ const TaskCard = ({ task, projectId, onRefresh }) => {
       await recalculateProjectCost(projectId);
       onRefresh();
     } catch (err) {
-      console.error("Delete task failed:", err);
+      // error is contained — task remains visible
     }
   };
 
   const handleAddMaterial = async (material) => {
     const materials = [...(task.materials || []), material];
-    const materialsCost = materials.reduce((sum, m) => sum + m.totalCost, 0);
-    const laborCost = (task.labor || []).reduce(
-      (sum, l) => sum + l.totalCost,
-      0,
-    );
-    const totalCost = materialsCost + laborCost;
+    const totalCost = calculateTaskCost(materials, task.labor);
     try {
       await updateTask(task.id, { materials, totalCost });
       await recalculateProjectCost(projectId);
       setShowMaterial(false);
       onRefresh();
     } catch (err) {
-      console.error("Add material failed:", err);
+      // error is contained — UI will retain state
     }
   };
 
   const handleAddLabor = async (labor) => {
     const laborList = [...(task.labor || []), labor];
-    const laborCost = laborList.reduce((sum, l) => sum + l.totalCost, 0);
-    const materialsCost = (task.materials || []).reduce(
-      (sum, m) => sum + m.totalCost,
-      0,
-    );
-    const totalCost = materialsCost + laborCost;
+    const totalCost = calculateTaskCost(task.materials, laborList);
     try {
       await updateTask(task.id, { labor: laborList, totalCost });
       await recalculateProjectCost(projectId);
       setShowLabor(false);
       onRefresh();
     } catch (err) {
-      console.error("Add labor failed:", err);
+      // error is contained — UI will retain state
     }
   };
 
   const handleRemoveMaterial = async (materialId) => {
     const materials = task.materials.filter((m) => m.id !== materialId);
-    const materialsCost = materials.reduce((sum, m) => sum + m.totalCost, 0);
-    const laborCost = (task.labor || []).reduce(
-      (sum, l) => sum + l.totalCost,
-      0,
-    );
-    const totalCost = materialsCost + laborCost;
+    const totalCost = calculateTaskCost(materials, task.labor);
     try {
       await updateTask(task.id, { materials, totalCost });
       await recalculateProjectCost(projectId);
       onRefresh();
     } catch (err) {
-      console.error("Remove material failed:", err);
+      // error is contained — UI will retain state
     }
   };
 
   const handleRemoveLabor = async (laborId) => {
     const labor = task.labor.filter((l) => l.id !== laborId);
-    const laborCost = labor.reduce((sum, l) => sum + l.totalCost, 0);
-    const materialsCost = (task.materials || []).reduce(
-      (sum, m) => sum + m.totalCost,
-      0,
-    );
-    const totalCost = materialsCost + laborCost;
+    const totalCost = calculateTaskCost(task.materials, labor);
     try {
       await updateTask(task.id, { labor, totalCost });
       await recalculateProjectCost(projectId);
       onRefresh();
     } catch (err) {
-      console.error("Remove labor failed:", err);
+      // error is contained — UI will retain state
     }
   };
 

@@ -15,7 +15,6 @@ const useProjects = () => {
       const data = await getProjects(user.uid);
       setProjects(data);
     } catch (err) {
-      console.error("fetch projects error:", err);
       setError(err.message);
     } finally {
       setLoading(false);
