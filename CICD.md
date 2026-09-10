@@ -58,7 +58,7 @@ Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to G
 | Framework preset | Vite |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-| Node version | `20` (set env var `NODE_VERSION=20`) |
+| Node version | `22` (set build variable `NODE_VERSION=22`) |
 
 **Environment variables** (Settings → Environment variables) — add all 6 `VITE_FIREBASE_*`
 for **both** Production and Preview environments.
