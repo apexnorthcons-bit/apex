@@ -30,9 +30,12 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
 
-  # ── Deploy Firestore + Storage rules on merge to main ───
+  # ── Deploy Firestore rules on merge to main ────────────
+  # Storage rules are static for this app and are deployed by hand when they
+  # change (the CI service-account key lacks the Service Usage permission the
+  # firebase CLI needs to touch Storage).
   deploy-rules:
-    name: Deploy Firebase rules
+    name: Deploy Firestore rules
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -49,6 +52,6 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Deploy rules
-        run: npx --yes firebase-tools@13 deploy --only firestore:rules,storage --project buildpro-8f006 --non-interactive
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project buildpro-8f006 --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json

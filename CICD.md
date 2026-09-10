@@ -13,7 +13,7 @@ Firebase project: `buildpro-8f006`
 |---|---|
 | Push / PR to `develop` or `main` | GitHub Actions runs `npm run build` (status check) |
 | Push to any branch | Cloudflare Pages builds a **preview** deployment |
-| Merge to `main` | Cloudflare Pages deploys **production**; GitHub Actions deploys Firestore + Storage rules |
+| Merge to `main` | Cloudflare Pages deploys **production**; GitHub Actions deploys Firestore rules |
 | Daily 12:00 UTC | GitHub Actions refreshes up to 10 material prices |
 
 ---
@@ -80,14 +80,21 @@ Firebase Console → **Authentication → Settings → Authorized domains → Ad
 
 Without this, Google sign-in fails in production with `auth/unauthorized-domain`.
 
-### 7. First rules deploy (manual, once)
+### 7. Rules deploy
 
-CI deploys rules on merge to `main`, but do the first one by hand so production isn't
-running stale rules before the first merge:
+**Firestore rules** deploy automatically on merge to `main` (and can be run by hand):
 
 ```bash
 GOOGLE_APPLICATION_CREDENTIALS=serviceAccount.json \
-  npx firebase-tools deploy --only firestore:rules,storage --project buildpro-8f006
+  npx firebase-tools deploy --only firestore:rules --project buildpro-8f006
+```
+
+**Storage rules** are static and must be deployed manually when `storage.rules`
+changes, using your own login (the CI service-account key can't touch Storage):
+
+```bash
+firebase login
+firebase deploy --only storage --project buildpro-8f006
 ```
 
 ### 8. Branch protection
