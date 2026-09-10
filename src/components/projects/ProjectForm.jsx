@@ -53,13 +53,30 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target
+    let updatedForm = { ...form, [name]: value }
+
     if (name === 'customerId') {
       const selected = customers.find((c) => c.id === value)
-      setForm({ ...form, customerId: value, customerName: selected?.name || '' })
-    } else {
-      setForm({ ...form, [name]: value })
+      updatedForm = { ...form, customerId: value, customerName: selected?.name || '' }
     }
-    if (errors[name]) setErrors({ ...errors, [name]: undefined })
+
+    setForm(updatedForm)
+
+    // Clear the changed field's error
+    const updatedErrors = { ...errors, [name]: undefined }
+
+    // Re-validate the end date whenever either date field changes
+    if (name === 'startDate' || name === 'endDate') {
+      const start = name === 'startDate' ? value : form.startDate
+      const end = name === 'endDate' ? value : form.endDate
+      if (start && end && end < start) {
+        updatedErrors.endDate = 'End date must be after the start date.'
+      } else {
+        updatedErrors.endDate = undefined
+      }
+    }
+
+    setErrors(updatedErrors)
   }
 
   const handleSubmit = async (e) => {
@@ -167,6 +184,7 @@ const ProjectForm = ({ project = null, onSuccess, onCancel }) => {
             name="endDate"
             type="date"
             value={form.endDate}
+            min={form.startDate || undefined}
             onChange={handleChange}
             className={fieldClass('endDate')}
           />

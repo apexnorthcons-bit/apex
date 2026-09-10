@@ -11,6 +11,7 @@ import {
   where,
   orderBy,
   serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "./config";
 import { COLLECTIONS } from "../lib/constants";
@@ -103,28 +104,54 @@ export const deleteProject = async (projectId) => {
 
 // ─── Tasks ───────────────────────────────────────────────
 
+// Manual sequence key: explicit `order` wins; otherwise fall back to creation
+// time (in ms) so un-ordered tasks still sort chronologically and always after
+// tasks that have been placed by hand.
+export const taskSortKey = (t) =>
+  typeof t.order === "number" ? t.order : (t.createdAt?.seconds ?? 0) * 1000;
+
 export const createTask = async (userId, data) => {
   const ref = await addDoc(collection(db, COLLECTIONS.TASKS), {
     ...data,
     userId,
     materials: [],
-    labor: [],
+    assignees: [],
     totalCost: 0,
     photos: [],
+    order: Date.now(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
   return ref.id;
 };
 
+// Persist a hand-ordered task list — writes 0..n-1 onto each task's `order`.
+export const reorderTasks = async (orderedIds) => {
+  const batch = writeBatch(db);
+  orderedIds.forEach((id, i) => {
+    batch.update(doc(db, COLLECTIONS.TASKS, id), { order: i, updatedAt: serverTimestamp() });
+  });
+  await batch.commit();
+};
+
+export const getAllTasks = async (userId) => {
+  const q = query(
+    collection(db, COLLECTIONS.TASKS),
+    where("userId", "==", userId),
+  );
+  const snapshot = await getDocs(q);
+  const docs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  return docs.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
+};
+
 export const getTasks = async (projectId) => {
   const q = query(
     collection(db, COLLECTIONS.TASKS),
     where("projectId", "==", projectId),
-    orderBy("createdAt", "desc"),
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  const docs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  return docs.sort((a, b) => taskSortKey(a) - taskSortKey(b));
 };
 
 export const getTask = async (taskId) => {

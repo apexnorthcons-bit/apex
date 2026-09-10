@@ -4,7 +4,7 @@ import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { v4 as uuidv4 } from 'uuid'
 
-const LaborForm = ({ onAdd, onCancel }) => {
+const AssigneeForm = ({ onAdd, onCancel }) => {
   const [errors, setErrors] = useState({})
   const [form, setForm] = useState({
     workerName: '',
@@ -14,7 +14,7 @@ const LaborForm = ({ onAdd, onCancel }) => {
 
   const validate = () => {
     const e = {}
-    if (!form.workerName.trim()) e.workerName = 'Worker name is required.'
+    if (!form.workerName.trim()) e.workerName = 'Name is required.'
     else if (form.workerName.trim().length < 2) e.workerName = 'Name must be at least 2 characters.'
     if (!form.hours) e.hours = 'Hours are required.'
     else if (parseFloat(form.hours) <= 0) e.hours = 'Hours must be greater than 0.'
@@ -51,7 +51,7 @@ const LaborForm = ({ onAdd, onCancel }) => {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="workerName">Worker name</Label>
+        <Label htmlFor="workerName">Name</Label>
         <Input
           id="workerName"
           name="workerName"
@@ -106,10 +106,10 @@ const LaborForm = ({ onAdd, onCancel }) => {
 
       <div className="flex gap-2 justify-end pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button type="submit">Add labor</Button>
+        <Button type="submit">Add assignee</Button>
       </div>
     </form>
   )
 }
 
-export default LaborForm
+export default AssigneeForm

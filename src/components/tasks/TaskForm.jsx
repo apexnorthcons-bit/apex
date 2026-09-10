@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { createTask, updateTask } from '../../firebase/firestore'
-import { TASK_STATUS } from '../../lib/constants'
+import { TASK_STATUS, TASK_PRIORITY } from '../../lib/constants'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
@@ -10,6 +10,13 @@ const statusOptions = [
   { value: TASK_STATUS.TODO, label: 'To Do' },
   { value: TASK_STATUS.IN_PROGRESS, label: 'In Progress' },
   { value: TASK_STATUS.DONE, label: 'Done' },
+]
+
+const priorityOptions = [
+  { value: TASK_PRIORITY.LOW, label: 'Low' },
+  { value: TASK_PRIORITY.MEDIUM, label: 'Medium' },
+  { value: TASK_PRIORITY.HIGH, label: 'High' },
+  { value: TASK_PRIORITY.URGENT, label: 'Urgent' },
 ]
 
 const TaskForm = ({ task = null, projectId, onSuccess, onCancel }) => {
@@ -21,6 +28,7 @@ const TaskForm = ({ task = null, projectId, onSuccess, onCancel }) => {
     title: task?.title || '',
     description: task?.description || '',
     status: task?.status || TASK_STATUS.TODO,
+    priority: task?.priority || TASK_PRIORITY.MEDIUM,
     timeEstimate: task?.timeEstimate || '',
     timeActual: task?.timeActual || '',
   })
@@ -93,19 +101,35 @@ const TaskForm = ({ task = null, projectId, onSuccess, onCancel }) => {
         />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="status">Status</Label>
-        <select
-          id="status"
-          name="status"
-          value={form.status}
-          onChange={handleChange}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          {statusOptions.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="status">Status</Label>
+          <select
+            id="status"
+            name="status"
+            value={form.status}
+            onChange={handleChange}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            {statusOptions.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="priority">Priority</Label>
+          <select
+            id="priority"
+            name="priority"
+            value={form.priority}
+            onChange={handleChange}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            {priorityOptions.map((p) => (
+              <option key={p.value} value={p.value}>{p.label}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">

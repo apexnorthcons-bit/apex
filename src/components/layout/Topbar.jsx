@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import SearchBar from "./SearchBar";
+import NotificationBell from "./NotificationBell";
 import { Menu, Sun, Moon, LogOut, UserCircle } from "lucide-react";
 import { Button } from "../ui/button";
 import useTheme from "../../hooks/useTheme";
@@ -46,8 +47,9 @@ const Topbar = ({ onMenuClick }) => {
         <SearchBar />
       </div>
 
-      {/* Theme toggle + user info */}
+      {/* Notification bell + theme toggle + user info */}
       <div className="flex items-center gap-2 shrink-0">
+        <NotificationBell />
         <Button variant="ghost" size="icon" onClick={toggleTheme}>
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
         </Button>
@@ -99,7 +101,7 @@ const Topbar = ({ onMenuClick }) => {
               </button>
               <button
                 onClick={handleSignOut}
-                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-destructive hover:bg-accent rounded-b-md"
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive rounded-b-md"
               >
                 <LogOut size={14} />
                 Sign out

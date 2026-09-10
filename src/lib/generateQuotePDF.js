@@ -191,9 +191,9 @@ export async function generateQuotePDF({ project, customer, tasks, profile }) {
       const matTotal = task.materials.reduce((s, m) => s + (m.totalCost || 0), 0);
       parts.push(`Materials: ${fmt(matTotal)}`);
     }
-    if (task.labor?.length) {
-      const labTotal = task.labor.reduce((s, l) => s + (l.totalCost || 0), 0);
-      parts.push(`Labour: ${fmt(labTotal)}`);
+    if (task.assignees?.length) {
+      const assigneeTotal = task.assignees.reduce((s, l) => s + (l.totalCost || 0), 0);
+      parts.push(`Assignees: ${fmt(assigneeTotal)}`);
     }
     const sub = parts.length ? `\n${parts.join("   ")}` : "";
     return [

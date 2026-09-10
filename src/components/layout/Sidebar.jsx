@@ -1,18 +1,33 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Users, FolderKanban, X, LogOut, Images } from 'lucide-react'
+import { LayoutDashboard, Users, FolderKanban, X, LogOut, Images, UsersRound, Settings2, ListTodo, Boxes } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { logOut } from '../../firebase/auth'
 import { Button } from '../ui/button'
 import { Separator } from '../ui/separator'
-
-const navItems = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/customers', label: 'Customers', icon: Users },
-  { to: '/projects', label: 'Projects', icon: FolderKanban },
-  { to: '/gallery', label: 'Gallery', icon: Images },
-]
+import { useAuth } from '../../context/AuthContext'
+import { useOrgSettings } from '../../context/OrgSettingsContext'
+import { ORG_ROLES } from '../../lib/constants'
 
 const SidebarContent = ({ onClose, showClose = false }) => {
+  const { userDoc } = useAuth()
+  const { canAccess } = useOrgSettings()
+  const isAdmin = userDoc?.orgRole === ORG_ROLES.ADMIN
+
+  const navItems = [
+    { to: '/', label: 'Dashboard', icon: LayoutDashboard, page: 'dashboard' },
+    { to: '/customers', label: 'Customers', icon: Users, page: 'customers' },
+    { to: '/projects', label: 'Projects', icon: FolderKanban, page: null },
+    { to: '/tasks', label: 'Tasks', icon: ListTodo, page: null },
+    { to: '/gallery', label: 'Gallery', icon: Images, page: 'gallery' },
+    { to: '/materials', label: 'Materials', icon: Boxes, page: 'materials' },
+    { to: '/team', label: 'Team', icon: UsersRound, page: 'team' },
+    { to: '/settings/permissions', label: 'Settings', icon: Settings2, page: 'settings' },
+  ].filter(({ page }) => {
+    if (page === null) return true
+    if (page === 'settings') return isAdmin
+    return isAdmin || canAccess(page)
+  })
+
   const handleLogout = async () => {
     try {
       await logOut()
@@ -87,7 +102,7 @@ const SidebarContent = ({ onClose, showClose = false }) => {
 
       <Button
         variant="outline"
-        className="w-full justify-start gap-2 text-destructive border-destructive/40 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors"
+        className="w-full justify-start gap-2 text-destructive border-destructive/40 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
         onClick={handleLogout}
       >
         <LogOut size={15} />

@@ -2,8 +2,10 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 
 const PAGE_SIZE = 12;
 import { useAuth } from "../context/AuthContext";
-import { getProjects } from "../firebase/firestore";
+import { getProjects, getAllTasks } from "../firebase/firestore";
 import { PROJECT_STATUS } from "../lib/constants";
+import { readSelectedProject, writeSelectedProject } from "../lib/projectFilter";
+import ProjectPicker from "../components/projects/ProjectPicker";
 import { Input } from "../components/ui/input";
 import { X, ChevronLeft, ChevronRight, Images, Search } from "lucide-react";
 
@@ -14,16 +16,33 @@ const STATUS_LABELS = {
   [PROJECT_STATUS.COMPLETED]: "Completed",
 };
 
-function extractPhotos(projects) {
-  return projects.flatMap((project) =>
+function extractPhotos(projects, tasks) {
+  const projectMap = new Map(projects.map((p) => [p.id, p]));
+
+  const projectPhotos = projects.flatMap((project) =>
     (project.photos || []).map((photo) => ({
       ...photo,
       projectId: project.id,
       projectTitle: project.title || "Untitled",
       customerName: project.customerName || "",
       projectStatus: project.status,
+      taskTitle: null,
     }))
   );
+
+  const taskPhotos = tasks.flatMap((task) => {
+    const project = projectMap.get(task.projectId);
+    return (task.photos || []).map((photo) => ({
+      ...photo,
+      projectId: task.projectId,
+      projectTitle: project?.title || "Untitled",
+      customerName: project?.customerName || "",
+      projectStatus: project?.status,
+      taskTitle: task.title || "Untitled task",
+    }));
+  });
+
+  return [...projectPhotos, ...taskPhotos];
 }
 
 const selectClass =
@@ -32,27 +51,39 @@ const selectClass =
 const Gallery = () => {
   const { user } = useAuth();
   const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lightbox, setLightbox] = useState(null);
 
   const [search, setSearch] = useState("");
-  const [filterProject, setFilterProject] = useState("all");
+  const [filterProject, setFilterProject] = useState(readSelectedProject);
   const [filterCustomer, setFilterCustomer] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
-    getProjects(user.uid)
-      .then(setProjects)
+    Promise.all([getProjects(user.uid), getAllTasks(user.uid)])
+      .then(([projs, tsks]) => {
+        setProjects(projs);
+        setTasks(tsks);
+        // Drop a stored project filter that points at a since-deleted project
+        const stored = readSelectedProject();
+        if (stored !== "all" && !projs.some((p) => p.id === stored)) {
+          setFilterProject("all");
+        }
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [user.uid]);
 
-  const allPhotos = useMemo(() => extractPhotos(projects), [projects]);
+  const allPhotos = useMemo(() => extractPhotos(projects, tasks), [projects, tasks]);
 
   const projectOptions = useMemo(
-    () => [...new Set(projects.map((p) => p.title))].filter(Boolean).sort(),
+    () =>
+      projects
+        .map((p) => ({ id: p.id, title: p.title || "Untitled" }))
+        .sort((a, b) => a.title.localeCompare(b.title)),
     [projects]
   );
   const customerOptions = useMemo(
@@ -68,10 +99,11 @@ const Gallery = () => {
         (p) =>
           p.projectTitle?.toLowerCase().includes(q) ||
           p.customerName?.toLowerCase().includes(q) ||
+          p.taskTitle?.toLowerCase().includes(q) ||
           p.name?.toLowerCase().includes(q)
       );
     }
-    if (filterProject !== "all") photos = photos.filter((p) => p.projectTitle === filterProject);
+    if (filterProject !== "all") photos = photos.filter((p) => p.projectId === filterProject);
     if (filterCustomer !== "all") photos = photos.filter((p) => p.customerName === filterCustomer);
     if (filterStatus !== "all") photos = photos.filter((p) => p.projectStatus === filterStatus);
 
@@ -86,6 +118,9 @@ const Gallery = () => {
 
   // Reset to first page whenever filters change
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, filterProject, filterCustomer, filterStatus, sortOrder]);
+
+  // Persist the project choice so it carries to the Task list page
+  useEffect(() => { writeSelectedProject(filterProject); }, [filterProject]);
 
   const visible = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -134,16 +169,11 @@ const Gallery = () => {
           />
         </div>
 
-        <select
+        <ProjectPicker
           value={filterProject}
-          onChange={(e) => setFilterProject(e.target.value)}
-          className={selectClass}
-        >
-          <option value="all">All projects</option>
-          {projectOptions.map((p) => (
-            <option key={p} value={p}>{p}</option>
-          ))}
-        </select>
+          onChange={setFilterProject}
+          projects={projectOptions}
+        />
 
         <select
           value={filterCustomer}
@@ -236,6 +266,9 @@ const Gallery = () => {
                     <p className="text-white text-xs font-semibold truncate leading-tight">
                       {photo.projectTitle}
                     </p>
+                    {photo.taskTitle && (
+                      <p className="text-white/65 text-xs truncate">Task: {photo.taskTitle}</p>
+                    )}
                     {photo.customerName && (
                       <p className="text-white/65 text-xs truncate">{photo.customerName}</p>
                     )}
@@ -276,6 +309,9 @@ const Gallery = () => {
               <p className="text-white text-sm font-medium leading-tight">
                 {filtered[lightbox].projectTitle}
               </p>
+              {filtered[lightbox].taskTitle && (
+                <p className="text-white/50 text-xs">Task: {filtered[lightbox].taskTitle}</p>
+              )}
               {filtered[lightbox].customerName && (
                 <p className="text-white/50 text-xs">{filtered[lightbox].customerName}</p>
               )}

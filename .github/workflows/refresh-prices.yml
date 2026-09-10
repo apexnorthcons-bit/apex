@@ -1,0 +1,24 @@
+name: Refresh material prices
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # 12:00 UTC daily (~7am ET / 4am PT)
+  workflow_dispatch: {} # manual "Run workflow" button
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r scripts/requirements.txt
+
+      - name: Refresh up to 10 stalest prices
+        run: python scripts/refresh_prices.py
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          REFRESH_LIMIT: "10"

@@ -1,392 +1,53 @@
-import { useState } from "react";
-import {
-  updateTask,
-  deleteTask,
-  recalculateProjectCost,
-} from "../../firebase/firestore";
-import { TASK_STATUS, TASK_STATUS_CONFIG } from "../../lib/constants";
-import { calculateTaskCost } from "../../lib/utils";
-import { Card, CardContent, CardHeader } from "../ui/card";
-import { Button } from "../ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
-import TaskForm from "./TaskForm";
-import MaterialForm from "./MaterialForm";
-import LaborForm from "./LaborForm";
-import PhotoUpload from "../photos/PhotoUpload";
-import PhotoGallery from "../photos/PhotoGallery";
-import {
-  Pencil,
-  Trash2,
-  Plus,
-  Clock,
-  DollarSign,
-  Package,
-  Users,
-  ImagePlus,
-  ChevronDown,
-} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { TASK_STATUS, TASK_STATUS_CONFIG, TASK_PRIORITY } from "../../lib/constants";
+import PriorityIcon from "./PriorityIcon";
 
-const TaskCard = ({ task, projectId, onRefresh }) => {
-  const [showEdit, setShowEdit] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
-  const [showMaterial, setShowMaterial] = useState(false);
-  const [showLabor, setShowLabor] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+const STATUS_BADGE = {
+  [TASK_STATUS.TODO]: "bg-muted text-muted-foreground",
+  [TASK_STATUS.IN_PROGRESS]: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  [TASK_STATUS.DONE]: "bg-green-500/10 text-green-600 dark:text-green-400",
+};
 
-  const status = TASK_STATUS_CONFIG[task.status] || TASK_STATUS_CONFIG[TASK_STATUS.TODO];
+const STATUS_BAR = {
+  [TASK_STATUS.TODO]: "bg-muted-foreground/30",
+  [TASK_STATUS.IN_PROGRESS]: "bg-blue-500",
+  [TASK_STATUS.DONE]: "bg-green-500",
+};
 
-  const handleDelete = async () => {
-    try {
-      await deleteTask(task.id);
-      await recalculateProjectCost(projectId);
-      onRefresh();
-    } catch (err) {
-      // error is contained — task remains visible
-    }
-  };
-
-  const handleAddMaterial = async (material) => {
-    const materials = [...(task.materials || []), material];
-    const totalCost = calculateTaskCost(materials, task.labor);
-    try {
-      await updateTask(task.id, { materials, totalCost });
-      await recalculateProjectCost(projectId);
-      setShowMaterial(false);
-      onRefresh();
-    } catch (err) {
-      // error is contained — UI will retain state
-    }
-  };
-
-  const handleAddLabor = async (labor) => {
-    const laborList = [...(task.labor || []), labor];
-    const totalCost = calculateTaskCost(task.materials, laborList);
-    try {
-      await updateTask(task.id, { labor: laborList, totalCost });
-      await recalculateProjectCost(projectId);
-      setShowLabor(false);
-      onRefresh();
-    } catch (err) {
-      // error is contained — UI will retain state
-    }
-  };
-
-  const handleRemoveMaterial = async (materialId) => {
-    const materials = task.materials.filter((m) => m.id !== materialId);
-    const totalCost = calculateTaskCost(materials, task.labor);
-    try {
-      await updateTask(task.id, { materials, totalCost });
-      await recalculateProjectCost(projectId);
-      onRefresh();
-    } catch (err) {
-      // error is contained — UI will retain state
-    }
-  };
-
-  const handleRemoveLabor = async (laborId) => {
-    const labor = task.labor.filter((l) => l.id !== laborId);
-    const totalCost = calculateTaskCost(task.materials, labor);
-    try {
-      await updateTask(task.id, { labor, totalCost });
-      await recalculateProjectCost(projectId);
-      onRefresh();
-    } catch (err) {
-      // error is contained — UI will retain state
-    }
-  };
+const TaskCard = ({ task }) => {
+  const navigate = useNavigate();
+  const status = task.status || TASK_STATUS.TODO;
+  const priority = task.priority || TASK_PRIORITY.MEDIUM;
+  const statusCfg = TASK_STATUS_CONFIG[status];
 
   return (
-    <>
-      <Card className="overflow-hidden">
-        <div
-          className="cursor-pointer select-none"
-          onClick={() => setExpanded(!expanded)}
-        >
-          <CardHeader className="pb-2">
-            <div className="flex items-start justify-between">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-foreground">{task.title}</p>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-medium ${status.className}`}
-                  >
-                    {status.label}
-                  </span>
-                </div>
-                {task.description && (
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {task.description}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-1 ml-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={(e) => { e.stopPropagation(); setShowEdit(true); }}
-                >
-                  <Pencil size={14} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={(e) => { e.stopPropagation(); setShowDelete(true); }}
-                >
-                  <Trash2 size={14} />
-                </Button>
-              </div>
-            </div>
+    <div
+      onClick={() => navigate(`/tasks/${task.id}`)}
+      className="grid grid-cols-[4px_100px_1fr_2fr_100px] gap-3 items-center px-4 py-2.5 border-b border-border last:border-0 hover:bg-accent/40 cursor-pointer transition-colors"
+    >
+      {/* Status bar */}
+      <span className={`w-0.5 h-4 rounded-full justify-self-center ${STATUS_BAR[status]}`} />
 
-            <div className="flex items-center justify-between mt-2">
-              <div className="flex items-center gap-4">
-                {task.timeEstimate && (
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock size={12} />
-                    {task.timeEstimate}h estimated
-                  </span>
-                )}
-                <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-                  <DollarSign size={12} />{(task.totalCost || 0).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {(task.materials?.length > 0 || task.labor?.length > 0 || task.photos?.length > 0) && (
-                  <div className="flex items-center gap-1.5">
-                    {task.materials?.length > 0 && (
-                      <span className="flex items-center gap-0.5">
-                        <Package size={11} />
-                        {task.materials.length}
-                      </span>
-                    )}
-                    {task.labor?.length > 0 && (
-                      <span className="flex items-center gap-0.5">
-                        <Users size={11} />
-                        {task.labor.length}
-                      </span>
-                    )}
-                    {task.photos?.length > 0 && (
-                      <span className="flex items-center gap-0.5">
-                        <ImagePlus size={11} />
-                        {task.photos.length}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <ChevronDown
-                  size={14}
-                  className={`transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
-                />
-              </div>
-            </div>
-          </CardHeader>
-        </div>
+      {/* Priority */}
+      <PriorityIcon priority={priority} showLabel />
 
-        {expanded && (
-          <CardContent className="pt-0 space-y-4">
-            {/* Materials */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-medium flex items-center gap-1">
-                  <Package size={14} />
-                  Materials
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs gap-1"
-                  onClick={() => setShowMaterial(true)}
-                >
-                  <Plus size={12} />
-                  Add
-                </Button>
-              </div>
-              {task.materials?.length > 0 ? (
-                <div className="space-y-1">
-                  {task.materials.map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center justify-between text-sm bg-muted rounded-md px-3 py-1.5"
-                    >
-                      <span>
-                        {m.name} — {m.quantity} {m.unit} @ ${m.unitCost}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">
-                          ${m.totalCost.toFixed(2)}
-                        </span>
-                        <button
-                          onClick={() => handleRemoveMaterial(m.id)}
-                          className="text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No materials added yet
-                </p>
-              )}
-            </div>
+      {/* Title */}
+      <span className={`text-sm font-medium truncate ${
+        status === TASK_STATUS.DONE ? "line-through text-muted-foreground" : "text-foreground"
+      }`}>
+        {task.title}
+      </span>
 
-            {/* Labor */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-medium flex items-center gap-1">
-                  <Users size={14} />
-                  Labor
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs gap-1"
-                  onClick={() => setShowLabor(true)}
-                >
-                  <Plus size={12} />
-                  Add
-                </Button>
-              </div>
-              {task.labor?.length > 0 ? (
-                <div className="space-y-1">
-                  {task.labor.map((l) => (
-                    <div
-                      key={l.id}
-                      className="flex items-center justify-between text-sm bg-muted rounded-md px-3 py-1.5"
-                    >
-                      <span>
-                        {l.workerName} — {l.hours}h @ ${l.rate}/hr
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">
-                          ${l.totalCost.toFixed(2)}
-                        </span>
-                        <button
-                          onClick={() => handleRemoveLabor(l.id)}
-                          className="text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No labor added yet
-                </p>
-              )}
-            </div>
+      {/* Description */}
+      <span className="text-xs text-muted-foreground truncate">
+        {task.description || "—"}
+      </span>
 
-            {/* Photos */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-medium flex items-center gap-1">
-                  <ImagePlus size={14} />
-                  Photos
-                </p>
-                <PhotoUpload
-                  folder="tasks"
-                  id={task.id}
-                  label="Add"
-                  onUploaded={async (uploaded) => {
-                    const photos = [...(task.photos || []), ...uploaded];
-                    await updateTask(task.id, { photos });
-                    onRefresh();
-                  }}
-                />
-              </div>
-              <PhotoGallery
-                photos={task.photos || []}
-                onDelete={async (index) => {
-                  const photos = task.photos.filter((_, i) => i !== index);
-                  await updateTask(task.id, { photos });
-                  onRefresh();
-                }}
-              />
-            </div>
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Edit Task Dialog */}
-      <Dialog open={showEdit} onOpenChange={setShowEdit}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit task</DialogTitle>
-          </DialogHeader>
-          <TaskForm
-            task={task}
-            projectId={projectId}
-            onSuccess={() => {
-              setShowEdit(false);
-              onRefresh();
-            }}
-            onCancel={() => setShowEdit(false)}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Material Dialog */}
-      <Dialog open={showMaterial} onOpenChange={setShowMaterial}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add material</DialogTitle>
-          </DialogHeader>
-          <MaterialForm
-            onAdd={handleAddMaterial}
-            onCancel={() => setShowMaterial(false)}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Labor Dialog */}
-      <Dialog open={showLabor} onOpenChange={setShowLabor}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add labor</DialogTitle>
-          </DialogHeader>
-          <LaborForm
-            onAdd={handleAddLabor}
-            onCancel={() => setShowLabor(false)}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation */}
-      <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete task?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete this task and all its materials and
-              labor.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+      {/* Status */}
+      <span className={`text-xs px-2 py-0.5 rounded font-medium w-fit ${STATUS_BADGE[status]}`}>
+        {statusCfg.label}
+      </span>
+    </div>
   );
 };
 

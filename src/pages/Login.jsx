@@ -13,8 +13,8 @@ const Login = () => {
     setError('')
     setLoading(true)
     try {
-      await signInWithGoogle()
-      navigate('/')
+      const { needsInviteCode } = await signInWithGoogle()
+      navigate(needsInviteCode ? '/setup' : '/')
     } catch (err) {
       console.error('Sign-in error:', err)
       setError('Sign-in failed. Please try again.')

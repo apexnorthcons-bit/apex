@@ -23,3 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Firebase Admin service-account key (used by scripts/refresh_prices.py)
+serviceAccount.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/

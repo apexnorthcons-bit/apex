@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getCustomers, getProjects } from "../../firebase/firestore";
-import { Search, User, FolderKanban, X, ArrowLeft } from "lucide-react";
+import { getCustomers, getProjects, getAllTasks } from "../../firebase/firestore";
+import { Search, User, FolderKanban, X, ArrowLeft, ListTodo } from "lucide-react";
 import { Input } from "../ui/input";
+import PriorityIcon from "../tasks/PriorityIcon";
+import { TASK_PRIORITY } from "../../lib/constants";
 
 const ResultsList = ({ loading, results, onSelect }) => {
   const customers = results.filter((r) => r.type === "customer");
   const projects = results.filter((r) => r.type === "project");
+  const tasks = results.filter((r) => r.type === "task");
 
   if (loading) {
     return (
@@ -71,6 +74,32 @@ const ResultsList = ({ loading, results, onSelect }) => {
           ))}
         </div>
       )}
+
+      {tasks.length > 0 && (
+        <div>
+          <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground bg-muted/50">
+            Tasks
+          </div>
+          {tasks.map((result) => (
+            <button
+              key={result.id}
+              onClick={() => onSelect(result)}
+              className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-accent text-left transition-colors"
+            >
+              <div className="w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
+                <ListTodo size={13} className="text-primary" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground truncate">{result.title}</p>
+                {result.projectTitle && (
+                  <p className="text-xs text-muted-foreground truncate">{result.projectTitle}</p>
+                )}
+              </div>
+              <PriorityIcon priority={result.priority || TASK_PRIORITY.MEDIUM} size={12} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -86,7 +115,6 @@ const SearchBar = () => {
   const wrapperRef = useRef(null);
   const mobileInputRef = useRef(null);
 
-  // Close desktop dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
@@ -97,14 +125,12 @@ const SearchBar = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Auto-focus input when mobile overlay opens
   useEffect(() => {
     if (mobileOpen) {
       setTimeout(() => mobileInputRef.current?.focus(), 50);
     }
   }, [mobileOpen]);
 
-  // Debounced search
   useEffect(() => {
     if (!query.trim() || query.length < 2) {
       setResults([]);
@@ -116,10 +142,15 @@ const SearchBar = () => {
       setLoading(true);
       try {
         const q = query.toLowerCase();
-        const [customers, projects] = await Promise.all([
+        const [customers, projects, tasks] = await Promise.all([
           getCustomers(user.uid),
           getProjects(user.uid),
+          getAllTasks(user.uid),
         ]);
+
+        // Build a project id→title map for task subtitles
+        const projectMap = {};
+        projects.forEach((p) => { projectMap[p.id] = p.title; });
 
         const matchedCustomers = customers
           .filter(
@@ -140,7 +171,15 @@ const SearchBar = () => {
           )
           .map((p) => ({ ...p, type: "project" }));
 
-        setResults([...matchedCustomers, ...matchedProjects]);
+        const matchedTasks = tasks
+          .filter(
+            (t) =>
+              t.title?.toLowerCase().includes(q) ||
+              t.description?.toLowerCase().includes(q),
+          )
+          .map((t) => ({ ...t, type: "task", projectTitle: projectMap[t.projectId] || null }));
+
+        setResults([...matchedCustomers, ...matchedProjects, ...matchedTasks]);
         setDropdownOpen(true);
       } catch (err) {
         console.error("Search failed:", err);
@@ -160,6 +199,7 @@ const SearchBar = () => {
     setMobileOpen(false);
     if (result.type === "customer") navigate(`/customers/${result.id}`);
     else if (result.type === "project") navigate(`/projects/${result.id}`);
+    else if (result.type === "task") navigate(`/tasks/${result.id}`);
   };
 
   const handleClear = () => {
@@ -187,7 +227,6 @@ const SearchBar = () => {
       {/* ── Mobile: full-screen overlay ── */}
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-50 bg-background flex flex-col">
-          {/* Header */}
           <div className="flex items-center gap-2 px-3 py-3 border-b border-border">
             <button
               onClick={closeMobile}
@@ -203,7 +242,7 @@ const SearchBar = () => {
               />
               <Input
                 ref={mobileInputRef}
-                placeholder="Search projects, customers..."
+                placeholder="Search projects, customers, tasks..."
                 className="pl-9 pr-8 h-9 bg-muted border-0"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -219,18 +258,13 @@ const SearchBar = () => {
             </div>
           </div>
 
-          {/* Results */}
           <div className="flex-1 overflow-y-auto">
             {query.length >= 2 && (
-              <ResultsList
-                loading={loading}
-                results={results}
-                onSelect={handleSelect}
-              />
+              <ResultsList loading={loading} results={results} onSelect={handleSelect} />
             )}
             {query.length === 0 && (
               <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                Type to search projects and customers
+                Type to search projects, customers and tasks
               </div>
             )}
           </div>
@@ -245,7 +279,7 @@ const SearchBar = () => {
             className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            placeholder="Search projects, customers..."
+            placeholder="Search projects, customers, tasks..."
             className="pl-9 pr-8 h-9 bg-muted border-0"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -264,11 +298,7 @@ const SearchBar = () => {
         {dropdownOpen && (
           <div className="absolute top-full mt-1 w-full bg-card border border-border rounded-md shadow-lg z-50 overflow-hidden">
             <div className="max-h-80 overflow-y-auto">
-              <ResultsList
-                loading={loading}
-                results={results}
-                onSelect={handleSelect}
-              />
+              <ResultsList loading={loading} results={results} onSelect={handleSelect} />
             </div>
           </div>
         )}

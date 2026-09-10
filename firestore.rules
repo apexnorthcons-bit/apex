@@ -3,17 +3,124 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users — each user can only read/write their own document
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // ─── Helpers ──────────────────────────────────────────
+
+    function userDoc() {
+      let u = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return u == null ? {} : u.data;
     }
 
-    // Profiles — keyed by userId
+    function userOrgRole() {
+      return userDoc().get('orgRole', '');
+    }
+
+    function userOrgId() {
+      return userDoc().get('orgId', '');
+    }
+
+    // Composite member doc ID
+    function isMember(projectId) {
+      return exists(/databases/$(database)/documents/projectMembers/$(projectId + '_' + request.auth.uid));
+    }
+
+    function memberData(projectId) {
+      return get(/databases/$(database)/documents/projectMembers/$(projectId + '_' + request.auth.uid)).data;
+    }
+
+    function isActiveMember(projectId) {
+      return isMember(projectId) && memberData(projectId).status == 'active';
+    }
+
+    function isManagerOnProject(projectId) {
+      return isActiveMember(projectId)
+        && (memberData(projectId).role == 'admin' || memberData(projectId).role == 'project_manager');
+    }
+
+    function workerCan(projectId, perm) {
+      return isActiveMember(projectId)
+        && memberData(projectId).role == 'staff'
+        && perm in memberData(projectId).permissions;
+    }
+
+    // FIX (Bug 5): check project ownership for task creation
+    function isProjectOwner(projectId) {
+      return exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid;
+    }
+
+    // Public client progress tracker — project has an active share link.
+    // Single get() (cached across a query) so task/member list stays within
+    // the rules document-access budget.
+    function projectIsPublic(projectId) {
+      return get(/databases/$(database)/documents/projects/$(projectId)).data.get('sharePublic', false) == true;
+    }
+
+    // ─── Users ────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      // FIX (Bug 1): initial doc creation — setDoc in signInWithGoogle / completeAdminSignup
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid;
+
+      // FIX (Bug 1): normal self-update — only safe fields (projectIds for invite acceptance)
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'email', 'projectIds', 'updatedAt']);
+
+      // FIX (Bug 1): org-join / backfill — only allowed when orgRole is not yet set on the doc
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && (!('orgRole' in resource.data) || resource.data.orgRole == '')
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['orgId', 'orgRole', 'name', 'email', 'projectIds', 'updatedAt', 'createdAt']);
+
+      // Org members can read each other's profiles (for user picker in AddMemberDialog)
+      allow read: if request.auth != null
+        && resource.data.orgId == userOrgId();
+
+      // Admin can update org members' docs (e.g. revoke access, change role)
+      allow update: if request.auth != null
+        && userOrgRole() == 'admin'
+        && resource.data.orgId == userOrgId();
+    }
+
+    // ─── Profiles ─────────────────────────────────────────
     match /profiles/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Customers — scoped to the owning user
+    // ─── Org Members (keyed by email) ─────────────────────
+    match /orgMembers/{email} {
+      // FIX (Bug 3): was `allow read: if true` — restricted to own record or org admin
+      allow read: if request.auth != null
+        && (request.auth.token.email == email || userOrgRole() == 'admin');
+
+      // Admin can create, update, delete org member records
+      allow create, update, delete: if request.auth != null
+        && userOrgRole() == 'admin';
+
+      // The invited user can mark their own record as joined
+      allow update: if request.auth != null
+        && request.auth.token.email == email
+        && request.resource.data.status == 'joined';
+    }
+
+    // ─── Admin Invite Codes ───────────────────────────────
+    match /adminInvites/{code} {
+      // FIX (Bug 4): split read into get/list — blocks enumeration, allows direct fetch by known ID
+      allow get: if request.auth != null;
+      allow list: if false;
+      // Only allow marking a code as used (active: false) by the user redeeming it
+      allow update: if request.auth != null
+        && resource.data.active == true
+        && request.resource.data.active == false
+        && request.resource.data.usedBy == request.auth.uid;
+    }
+
+    // ─── Customers ────────────────────────────────────────
     match /customers/{customerId} {
       allow read, update, delete: if request.auth != null
         && resource.data.userId == request.auth.uid;
@@ -21,23 +128,163 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid;
     }
 
-    // Projects — scoped to the owning user
+    // ─── Public Shares (token → project, for the client tracker) ───
+    // Doc ID = unguessable token. The token is the secret.
+    match /publicShares/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.userId == request.auth.uid;
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.userId == request.auth.uid;
+    }
+
+    // ─── Projects ─────────────────────────────────────────
     match /projects/{projectId} {
-      allow read, update, delete: if request.auth != null
+      allow read: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isActiveMember(projectId));
+
+      // Public client tracker — anyone with the share link
+      allow get: if resource.data.get('sharePublic', false) == true;
+      allow update: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isManagerOnProject(projectId));
+      allow delete: if request.auth != null
         && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null
         && request.resource.data.userId == request.auth.uid;
     }
 
-    // Tasks — scoped to the owning user
+    // ─── Tasks ────────────────────────────────────────────
     match /tasks/{taskId} {
-      allow read, update, delete: if request.auth != null
-        && resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null
+        && (isProjectOwner(resource.data.projectId)
+            || isActiveMember(resource.data.projectId)
+            || resource.data.userId == request.auth.uid);
+
+      // Public client tracker — read-only task list
+      allow read: if projectIsPublic(resource.data.projectId);
+
+      allow update: if request.auth != null
+        && (resource.data.userId == request.auth.uid
+            || isManagerOnProject(resource.data.projectId)
+            || workerCan(resource.data.projectId, 'update_task_status')
+            || workerCan(resource.data.projectId, 'manage_materials')
+            || workerCan(resource.data.projectId, 'add_photos')
+            || workerCan(resource.data.projectId, 'log_labor'));
+
+      // FIX (Bug 5): must be project owner or manager — not just any authenticated user
       allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
+        && request.resource.data.userId == request.auth.uid
+        && (isProjectOwner(request.resource.data.projectId)
+            || isManagerOnProject(request.resource.data.projectId));
+
+      allow delete: if request.auth != null
+        && resource.data.userId == request.auth.uid;
     }
 
-    // Deny everything else
+    // ─── Project Members ──────────────────────────────────
+    // Doc ID = {projectId}_{userId}
+    match /projectMembers/{memberDocId} {
+      // Admin/manager can read all project member docs
+      allow read: if request.auth != null
+        && (userOrgRole() == 'admin' || userOrgRole() == 'project_manager');
+
+      // Member can read their own doc
+      allow read: if request.auth != null
+        && (memberDocId.matches('.*_' + request.auth.uid)
+            || (resource != null && resource.data.userId == request.auth.uid));
+
+      // Public client tracker — team list (name + role only used client-side)
+      allow read: if resource != null && projectIsPublic(resource.data.projectId);
+
+      // Admin/manager can create member docs
+      allow create: if request.auth != null
+        && (userOrgRole() == 'admin' || userOrgRole() == 'project_manager')
+        && request.resource.data.orgId == userOrgId();
+
+      // Admin/manager can update/delete member docs in their org
+      allow update, delete: if request.auth != null
+        && resource != null
+        && resource.data.orgId == userOrgId()
+        && (userOrgRole() == 'admin' || userOrgRole() == 'project_manager');
+
+      // FIX (Bug 2): member can only accept their own pending invite (pending → active)
+      allow update: if request.auth != null
+        && resource != null
+        && resource.data.userId == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'joinedAt']);
+
+      // FIX (Bug 2): member can decline (delete) their own pending invite
+      allow delete: if request.auth != null
+        && resource != null
+        && resource.data.userId == request.auth.uid
+        && resource.data.status == 'pending';
+    }
+
+    // ─── Notifications ────────────────────────────────────
+    match /notifications/{notifId} {
+      // Recipient can read, update, and delete their own notifications
+      allow read, update, delete: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+
+      // Admin/manager can create/overwrite notifications (when adding someone to a project)
+      allow create, update: if request.auth != null
+        && (userOrgRole() == 'admin' || userOrgRole() == 'project_manager');
+    }
+
+    // ─── Project activity feed ────────────────────────────
+    match /projectPosts/{postId} {
+      // Read: project owner, any active member, or the author
+      allow read: if request.auth != null
+        && (isProjectOwner(resource.data.projectId)
+            || isActiveMember(resource.data.projectId)
+            || resource.data.authorId == request.auth.uid);
+
+      // Create: must be the owner or an active member, stamping own authorId
+      allow create: if request.auth != null
+        && request.resource.data.authorId == request.auth.uid
+        && (isProjectOwner(request.resource.data.projectId)
+            || isActiveMember(request.resource.data.projectId));
+
+      // Edit your own post
+      allow update: if request.auth != null
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.projectId == resource.data.projectId;
+
+      // Add / remove replies — any active member or the owner, `replies` only
+      allow update: if request.auth != null
+        && (isProjectOwner(resource.data.projectId) || isActiveMember(resource.data.projectId))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies']);
+
+      // Delete: author, project owner, or a manager on the project
+      allow delete: if request.auth != null
+        && (resource.data.authorId == request.auth.uid
+            || isProjectOwner(resource.data.projectId)
+            || isManagerOnProject(resource.data.projectId));
+    }
+
+    // ─── Materials catalog (org-scoped price list) ────────
+    match /materials/{materialId} {
+      allow read: if request.auth != null && resource.data.orgId == userOrgId();
+      allow create: if request.auth != null
+        && request.resource.data.orgId == userOrgId()
+        && (userOrgRole() == 'admin' || userOrgRole() == 'project_manager');
+      allow update, delete: if request.auth != null
+        && resource.data.orgId == userOrgId()
+        && (userOrgRole() == 'admin' || userOrgRole() == 'project_manager');
+    }
+
+    // ─── Org Settings ─────────────────────────────────────
+    match /orgSettings/{orgId} {
+      allow read: if request.auth != null && userOrgId() == orgId;
+      allow write: if request.auth != null && userOrgRole() == 'admin' && userOrgId() == orgId;
+    }
+
+    // ─── Deny everything else ─────────────────────────────
     match /{document=**} {
       allow read, write: if false;
     }

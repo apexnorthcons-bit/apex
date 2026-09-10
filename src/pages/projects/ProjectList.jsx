@@ -8,7 +8,8 @@ import { Card, CardContent } from '../../components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog'
 import { FolderPlus, Trash2, ChevronRight, User, Calendar, Zap } from 'lucide-react'
-import { PROJECT_STATUS, PROJECT_STATUS_CONFIG } from '../../lib/constants'
+import { PROJECT_STATUS, PROJECT_STATUS_CONFIG, ROLE_CONFIG } from '../../lib/constants'
+import { useOrgSettings } from '../../context/OrgSettingsContext'
 
 const tabs = ['all', PROJECT_STATUS.DRAFT, PROJECT_STATUS.ACTIVE, PROJECT_STATUS.ON_HOLD, PROJECT_STATUS.COMPLETED]
 const tabLabels = { all: 'All', draft: 'Drafts', active: 'Active', on_hold: 'On Hold', completed: 'Completed' }
@@ -17,6 +18,8 @@ const ProjectList = () => {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { projects, loading, refetch } = useProjects()
+  const { canAccess } = useOrgSettings()
+  const canCreateProject = canAccess('create_project')
   const [showForm, setShowForm] = useState(false)
   const [deleteId, setDeleteId] = useState(null)
 
@@ -54,10 +57,12 @@ const ProjectList = () => {
           <h1 className="text-2xl font-bold text-foreground">Projects</h1>
           <p className="text-muted-foreground mt-1">{projects.length} project{projects.length !== 1 ? 's' : ''}</p>
         </div>
-        <Button onClick={() => setShowForm(true)} className="gap-2">
-          <FolderPlus size={16} />
-          <span className="hidden sm:inline">New project</span>
-        </Button>
+        {canCreateProject && (
+          <Button onClick={() => setShowForm(true)} className="gap-2">
+            <FolderPlus size={16} />
+            <span className="hidden sm:inline">New project</span>
+          </Button>
+        )}
       </div>
 
       {/* Tabs */}
@@ -85,14 +90,16 @@ const ProjectList = () => {
           <CardContent className="flex flex-col items-center justify-center py-16 text-center">
             <FolderPlus size={40} className="text-muted-foreground mb-4" />
             <h3 className="font-semibold text-foreground">No projects yet</h3>
-            <p className="text-muted-foreground text-sm mt-1 mb-4">Create your first project to get started</p>
-            <Button onClick={() => setShowForm(true)}>New project</Button>
+            <p className="text-muted-foreground text-sm mt-1 mb-4">No projects here yet</p>
+            {canCreateProject && <Button onClick={() => setShowForm(true)}>New project</Button>}
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
           {filtered.map((project) => {
             const status = PROJECT_STATUS_CONFIG[project.status] || PROJECT_STATUS_CONFIG[PROJECT_STATUS.DRAFT]
+            const memberRole = project._memberRole
+            const roleConfig = memberRole ? ROLE_CONFIG[memberRole] : null
             return (
               <Card
                 key={project.id}
@@ -110,6 +117,11 @@ const ProjectList = () => {
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${status.className}`}>
                           {status.label}
                         </span>
+                        {roleConfig && (
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${roleConfig.className}`}>
+                            {roleConfig.label}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-3 mt-1 flex-wrap">
                         {project.customerName && (
@@ -124,7 +136,7 @@ const ProjectList = () => {
                             {project.startDate}
                           </span>
                         )}
-                        {project.totalCost > 0 && (
+                        {!memberRole && project.totalCost > 0 && (
                           <span className="text-xs font-medium text-foreground">
                             ${project.totalCost.toFixed(2)}
                           </span>
@@ -133,7 +145,7 @@ const ProjectList = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {project.status === PROJECT_STATUS.DRAFT && (
+                    {!memberRole && project.status === PROJECT_STATUS.DRAFT && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -144,17 +156,19 @@ const ProjectList = () => {
                         <span className="hidden sm:inline">Activate</span>
                       </Button>
                     )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDeleteId(project.id)
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
+                    {!memberRole && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setDeleteId(project.id)
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    )}
                     <ChevronRight size={16} className="text-muted-foreground" />
                   </div>
                 </CardContent>
