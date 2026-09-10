@@ -49,6 +49,12 @@ const Login = () => {
             </Button>
           </CardContent>
         </Card>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          <a href="/privacy.html" className="hover:text-foreground hover:underline">Privacy</a>
+          <span className="mx-2">·</span>
+          <a href="/terms.html" className="hover:text-foreground hover:underline">Terms</a>
+        </p>
       </div>
     </div>
   )
