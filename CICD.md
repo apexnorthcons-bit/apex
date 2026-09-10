@@ -63,7 +63,9 @@ Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to G
 **Environment variables** (Settings → Environment variables) — add all 6 `VITE_FIREBASE_*`
 for **both** Production and Preview environments.
 
-SPA routing is handled by `public/_redirects` (`/*  /index.html  200`) — already in the repo.
+SPA routing is handled by `wrangler.jsonc` (`assets.not_found_handling:
+single-page-application`) — already in the repo. Cloudflare deploys this project
+as a Worker serving static assets from `dist/`.
 
 ### 5. Custom domain
 
