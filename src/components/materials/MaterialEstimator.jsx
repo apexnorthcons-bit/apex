@@ -136,7 +136,7 @@ const MaterialEstimator = ({ task, onApply, onClose }) => {
             <Calculator size={17} /> Estimate materials
           </DialogTitle>
           <DialogDescription>
-            Enter the measured area, pick materials, and BuildPro works out how many to buy.
+            Enter the measured area, pick materials, and we work out how many to buy.
           </DialogDescription>
         </DialogHeader>
 

@@ -48,13 +48,13 @@ const SidebarContent = ({ onClose, showClose = false }) => {
             <path d="M-18 -38 Q0 -50 18 -38" fill="none" stroke="#FDE047" strokeWidth="4" strokeLinecap="round"/>
           </g>
           {/* Wordmark */}
-          <text x="240" y="88"
+          <text x="240" y="86"
             fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-            fontSize="52" fontWeight="700" letterSpacing="-1"
+            fontSize="44" fontWeight="700" letterSpacing="-1"
             className="fill-foreground">
-            Build<tspan fill="#EAB308">Pro</tspan>
+            HomeFix<tspan fill="#EAB308"> Toronto</tspan>
           </text>
-          <text x="242" y="118"
+          <text x="242" y="116"
             fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
             fontSize="13" fontWeight="400" letterSpacing="3.5"
             className="fill-muted-foreground">

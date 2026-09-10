@@ -39,7 +39,7 @@ const SetupPage = () => {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-foreground">🔨 BuildPro</h1>
+            <h1 className="text-3xl font-bold text-foreground">🔨 HomeFix Toronto</h1>
           </div>
           <Card>
             <CardHeader>
@@ -63,7 +63,7 @@ const SetupPage = () => {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-foreground">🔨 BuildPro</h1>
+          <h1 className="text-3xl font-bold text-foreground">🔨 HomeFix Toronto</h1>
           <p className="text-muted-foreground mt-1">Renovation Project Manager</p>
         </div>
 
@@ -71,7 +71,7 @@ const SetupPage = () => {
           <CardHeader>
             <CardTitle>Enter invite code</CardTitle>
             <CardDescription>
-              You need an admin invite code to create an organisation. Contact your BuildPro administrator.
+              You need an admin invite code to create an organisation. Contact your HomeFix Toronto administrator.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

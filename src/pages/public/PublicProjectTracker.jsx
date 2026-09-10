@@ -31,7 +31,7 @@ const PublicProjectTracker = () => {
           <span className="flex size-5 items-center justify-center rounded bg-primary text-primary-foreground">
             <Hammer size={11} />
           </span>
-          <span className="text-sm font-semibold text-foreground">BuildPro</span>
+          <span className="text-sm font-semibold text-foreground">HomeFix Toronto</span>
         </div>
       </header>
 
