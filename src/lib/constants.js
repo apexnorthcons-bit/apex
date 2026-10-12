@@ -13,6 +13,7 @@ export const COLLECTIONS = {
   PUBLIC_SHARES: "publicShares",
   MATERIALS: "materials",
   PROJECT_POSTS: "projectPosts",
+  SHOWCASE: "showcase",
 };
 
 // Org materials catalog — categories drive the estimator's defaults
@@ -188,3 +189,11 @@ export const PAGE_DESCRIPTIONS = {
 // Which keys are actions (vs page navigation items)
 export const ACTION_PERMISSIONS = ["create_project"];
 export const PAGE_PERMISSIONS = ["dashboard", "customers", "gallery", "team", "materials"];
+
+// Public website showcase — project type shown on the landing page
+export const SHOWCASE_CATEGORIES = {
+  bathroom: "Bathroom",
+  framing: "Framing",
+  other: "Other",
+};
+export const SHOWCASE_MAX_PHOTOS = 12;

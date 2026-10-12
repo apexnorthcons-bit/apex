@@ -9,6 +9,7 @@ const PhotoGallery = ({ photos = [], onDelete, showDelete = true }) => {
   const handleDelete = async (photo, index) => {
     try {
       await deletePhoto(photo.path);
+      if (photo.webPath) deletePhoto(photo.webPath).catch(() => {});
       onDelete(index);
     } catch (err) {
       console.error("Delete photo failed:", err);

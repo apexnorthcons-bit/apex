@@ -1,7 +1,10 @@
 // Routes by hostname in front of the static assets in dist/.
 //   homefixtoronto.ca        → 301 to www
-//   www.homefixtoronto.ca    → public landing page (+ privacy/terms, static files)
+//   www.homefixtoronto.ca    → public landing page (+ privacy/terms, static files,
+//                              /api/showcase for the "Recent work" section)
 //   anything else (app.*, *.workers.dev, previews) → the React SPA, unchanged
+
+import { handleShowcase } from './showcase.js'
 
 const APEX_HOST = 'homefixtoronto.ca'
 const MARKETING_HOST = 'www.homefixtoronto.ca'
@@ -21,7 +24,7 @@ const MARKETING_PAGES = {
 const STATIC_FILE = /\.[a-z0-9]+$/i
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
 
     if (url.hostname === APEX_HOST) {
@@ -31,6 +34,10 @@ export default {
 
     if (url.hostname !== MARKETING_HOST) {
       return env.ASSETS.fetch(request)
+    }
+
+    if (url.pathname === '/api/showcase') {
+      return handleShowcase(request, env, ctx)
     }
 
     const page = MARKETING_PAGES[url.pathname]

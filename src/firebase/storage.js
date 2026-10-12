@@ -6,9 +6,10 @@ import {
 } from "firebase/storage";
 import { storage } from "./config";
 
-export const uploadPhoto = (userId, folder, id, file, onProgress) => {
+// `file` may be a Blob; pass `name` for blobs that have no file name.
+export const uploadPhoto = (userId, folder, id, file, onProgress, name = file.name) => {
   return new Promise((resolve, reject) => {
-    const filename = `${Date.now()}_${file.name}`;
+    const filename = `${Date.now()}_${name}`;
     const path = `photos/${userId}/${folder}/${id}/${filename}`;
     const storageRef = ref(storage, path);
     const uploadTask = uploadBytesResumable(storageRef, file);
@@ -32,6 +33,12 @@ export const uploadPhoto = (userId, folder, id, file, onProgress) => {
 export const deletePhoto = async (path) => {
   const storageRef = ref(storage, path);
   await deleteObject(storageRef);
+};
+
+// A photo record may carry a web-sized copy alongside the original.
+export const deletePhotoFiles = async (photo) => {
+  const paths = [photo.path, photo.webPath].filter(Boolean);
+  await Promise.all(paths.map((p) => deletePhoto(p).catch(() => {})));
 };
 
 export const uploadLogo = (userId, file, onProgress) => {
