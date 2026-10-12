@@ -31,3 +31,4 @@ serviceAccount.json
 __pycache__/
 *.pyc
 .venv/
+.wrangler

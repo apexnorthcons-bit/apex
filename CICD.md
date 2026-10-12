@@ -73,6 +73,20 @@ Cloudflare Pages project → **Custom domains → Set up a domain** → enter yo
 subdomain like `app.yourdomain.com`). Because the domain is already in Cloudflare, the DNS
 record and SSL are created automatically. Wait for "Active".
 
+### 5b. Public landing page (www)
+
+`worker/index.js` routes by hostname (wired up in `wrangler.jsonc` with `run_worker_first`):
+
+| Host | Serves |
+|---|---|
+| `homefixtoronto.ca` | 301 → `www.homefixtoronto.ca` |
+| `www.homefixtoronto.ca` | `public/landingPage.html` at `/`, plus `/privacy`, `/terms`, static files; any other path 302 → same path on `app.` |
+| `app.homefixtoronto.ca` (and previews) | the React app, unchanged |
+
+All three hostnames are custom domains on the same Worker (declared in `routes`). If
+the apex or `www` already has a DNS record, delete it first or the deploy will refuse
+to attach the domain.
+
 ### 6. Firebase Auth authorized domains
 
 Firebase Console → **Authentication → Settings → Authorized domains → Add domain**:
