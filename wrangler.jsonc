@@ -1,8 +1,18 @@
 {
   "name": "buildpro",
   "compatibility_date": "2026-09-01",
+  // Routes www.homefixtoronto.ca → landing page, everything else → SPA.
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // The Worker must see "/" too, otherwise dist/index.html (the SPA) wins.
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "app.homefixtoronto.ca", "custom_domain": true },
+    { "pattern": "www.homefixtoronto.ca", "custom_domain": true },
+    { "pattern": "homefixtoronto.ca", "custom_domain": true }
+  ]
 }
