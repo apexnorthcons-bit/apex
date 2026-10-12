@@ -3,6 +3,7 @@
   "compatibility_date": "2026-09-01",
   // Routes www.homefixtoronto.ca → landing page, everything else → SPA.
   "main": "./worker/index.js",
+  "vars": { "FIREBASE_PROJECT_ID": "buildpro-8f006" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

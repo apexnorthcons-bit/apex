@@ -1,0 +1,29 @@
+[
+  {
+    "sample": true,
+    "title": "Glass shower and tiled floor",
+    "category": "bathroom",
+    "summary": "Glass shower enclosure, large-format floor tile, new vanity and toilet.",
+    "details": ["Tile", "Glass", "Fixtures"],
+    "photos": ["https://images.unsplash.com/photo-1723642610226-e4ab4626cbc2?auto=format&fit=crop&w=1600&q=70"],
+    "credit": "Lisa Anna / Unsplash"
+  },
+  {
+    "sample": true,
+    "title": "Full bathroom remodel",
+    "category": "bathroom",
+    "summary": "Tiled walk-in shower, soaker tub, floating vanity and new lighting.",
+    "details": ["Demolition", "Plumbing", "Tile", "Fixtures"],
+    "photos": ["https://images.unsplash.com/photo-1721824320926-3d4f13d9b5e8?auto=format&fit=crop&w=1600&q=70"],
+    "credit": "Alex Tyson / Unsplash"
+  },
+  {
+    "sample": true,
+    "title": "Interior wall framing",
+    "category": "framing",
+    "summary": "New partition walls, openings and blocking, ready for electrical, insulation and drywall.",
+    "details": ["Studs 16\" O.C.", "Headers", "Blocking"],
+    "photos": ["https://images.unsplash.com/photo-1704742950992-9815a104820c?auto=format&fit=crop&w=1600&q=70", "https://images.unsplash.com/photo-1676803210608-39cdef6a505c?auto=format&fit=crop&w=1600&q=70"],
+    "credit": "Taylor Heery, Troy Mortier / Unsplash"
+  }
+]

@@ -12,7 +12,7 @@ import {
 } from "firebase/firestore";
 import { v4 as uuidv4 } from "uuid";
 import { db } from "./config";
-import { deletePhoto } from "./storage";
+import { deletePhotoFiles } from "./storage";
 import { COLLECTIONS } from "../lib/constants";
 
 // Project activity feed. Any active member of a project (or its owner) can post;
@@ -44,9 +44,7 @@ export const createProjectPost = async ({ projectId, orgId, author, text, photos
 };
 
 export const deleteProjectPost = async (post) => {
-  await Promise.all(
-    (post.photos || []).map((p) => (p.path ? deletePhoto(p.path).catch(() => {}) : null)),
-  );
+  await Promise.all((post.photos || []).map(deletePhotoFiles));
   await deleteDoc(doc(db, COLLECTIONS.PROJECT_POSTS, post.id));
 };
 

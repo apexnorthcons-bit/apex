@@ -83,6 +83,10 @@ record and SSL are created automatically. Wait for "Active".
 | `www.homefixtoronto.ca` | `public/landingPage.html` at `/`, plus `/privacy`, `/terms`, static files; any other path 302 → same path on `app.` |
 | `app.homefixtoronto.ca` (and previews) | the React app, unchanged |
 
+`www` also serves `/api/showcase` (see `worker/showcase.js`): published entries from
+the Firestore `showcase` collection, read anonymously over REST and cached for 5 minutes.
+Owners publish from a project's **Website** button in the app.
+
 All three hostnames are custom domains on the same Worker (declared in `routes`). If
 the apex or `www` already has a DNS record, delete it first or the deploy will refuse
 to attach the domain.

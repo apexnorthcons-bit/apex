@@ -8,6 +8,7 @@ import TaskReorderList from "../../components/tasks/TaskReorderList";
 import TaskForm from "../../components/tasks/TaskForm";
 import MembersTab from "../../components/projects/MembersTab";
 import ShareClientDialog from "../../components/projects/ShareClientDialog";
+import ShowcaseDialog from "../../components/projects/ShowcaseDialog";
 import ProjectFeed from "../../components/projects/ProjectFeed";
 import ProjectTracker from "../../components/projects/ProjectTracker";
 import useTasks from "../../hooks/useTasks";
@@ -27,7 +28,7 @@ import {
   Tabs, TabsContent, TabsList, TabsTrigger,
 } from "../../components/ui/tabs";
 import {
-  ArrowLeft, Pencil, User, Calendar, DollarSign, Zap, Plus, Users, Share2,
+  ArrowLeft, Pencil, User, Calendar, DollarSign, Zap, Plus, Users, Share2, Globe,
 } from "lucide-react";
 import {
   PROJECT_STATUS, PROJECT_STATUS_CONFIG, ORG_ROLES, PERMISSIONS, MANAGER_ROLES,
@@ -42,6 +43,7 @@ const ProjectDetailContent = ({ project, profile, fetchProject }) => {
   const [showEdit, setShowEdit] = useState(false);
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showShowcase, setShowShowcase] = useState(false);
   const { tasks, loading: tasksLoading, refetch: refetchTasks } = useTasks(id);
   const { members } = useProjectMembers(id);
 
@@ -132,6 +134,12 @@ const ProjectDetailContent = ({ project, profile, fetchProject }) => {
                 <span className="hidden sm:inline">
                   {project.sharePublic ? "Shared" : "Share"}
                 </span>
+              </Button>
+            )}
+            {isOwner && (
+              <Button variant="outline" className="gap-2" onClick={() => setShowShowcase(true)}>
+                <Globe size={14} />
+                <span className="hidden sm:inline">Website</span>
               </Button>
             )}
             {isOwner && (
@@ -295,6 +303,13 @@ const ProjectDetailContent = ({ project, profile, fetchProject }) => {
         onOpenChange={setShowShare}
         project={project}
         onChange={fetchProject}
+      />
+
+      <ShowcaseDialog
+        open={showShowcase}
+        onOpenChange={setShowShowcase}
+        project={project}
+        tasks={tasks}
       />
 
       <Dialog open={showEdit} onOpenChange={setShowEdit}>

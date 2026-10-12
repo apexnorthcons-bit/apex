@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { uploadPhoto } from "../../firebase/storage";
+import { resizeImage } from "../../lib/resizeImage";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { ImagePlus, Camera, Loader2, Info } from "lucide-react";
@@ -39,9 +40,15 @@ const PhotoUpload = ({ folder, id, onUploaded, label = "Upload photo" }) => {
           file,
           setProgress,
         );
+        // Web-sized copy for the public website; skipped if the browser can't decode it
+        const small = await resizeImage(file);
+        const web = small
+          ? await uploadPhoto(user.uid, folder, id, small, null, "web.jpg")
+          : null;
         uploaded.push({
           url: result.url,
           path: result.path,
+          ...(web && { webUrl: web.url, webPath: web.path }),
           label: "general",
           name: file.name,
           uploadedAt: new Date().toISOString(),
